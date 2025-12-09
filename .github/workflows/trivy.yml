@@ -6,20 +6,30 @@ on:
 
 jobs:
   scan:
+    # Menggunakan Opsi 1: Trivy-Action untuk pemindaian Image
+    # Jika Anda ingin memindai kode sumber (filesystem)
+    # Anda bisa menggunakan 'aquasecurity/trivy-action@master' dengan 'scan-type: fs'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v3
-
-      - name: Install Trivy
-        run: |
-          sudo apt-get update
-          sudo apt-get install wget -y
-          wget https://github.com/aquasecurity/trivy/releases/latest/download/trivy_Linux-64bit.deb
-          sudo dpkg -i trivy_Linux-64bit.deb
-
+        # Menggunakan v4 untuk dukungan yang lebih baik
+        uses: actions/checkout@v4
+      
+      # 1. Build Docker Image (Tetap diperlukan)
       - name: Build Docker Image
+        # Perintah build docker harus dijalankan sebelum scan
         run: docker build -t devsecops-scan .
 
-      - name: Run Trivy Scan
-        run: trivy image --exit-code 1 --severity HIGH,CRITICAL devsecops-scan
+      # 2. Run Trivy Scan menggunakan Action Resmi
+      # Menggantikan seluruh blok instalasi manual Anda
+      - name: Run Trivy Image Scan (High & Critical)
+        uses: aquasecurity/trivy-action@master
+        with:
+          # Jenis pemindaian: Memindai image yang baru saja dibuat
+          image-ref: 'devsecops-scan' 
+          # Format output: Menampilkan hasil yang mudah dibaca
+          format: 'table' 
+          # Mengatur severity/tingkat keparahan yang akan dilaporkan
+          severity: 'HIGH,CRITICAL'
+          # Menentukan bahwa action harus gagal (exit code 1) jika ada kerentanan yang ditemukan
+          exit-code: '1'
